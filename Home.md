@@ -26,7 +26,7 @@ La solución propuesta consiste en un sistema IoT distribuido compuesto por tres
 
 Esta arquitectura permite separar responsabilidades. El ESP32 se concentra en la adquisición y respuesta inmediata en campo, mientras que la Raspberry Pi asume funciones de gateway, almacenamiento, procesamiento y conexión con servicios externos. Finalmente, Ubidots permite que las autoridades consulten la información desde un tablero global.
 
-El flujo general del sistema es el siguiente: los sensores envían las mediciones al ESP32; el ESP32 calcula el `fusion_score`, activa alertas si es necesario y publica los datos por MQTT hacia la Raspberry Pi; la Raspberry almacena la información en SQLite, consulta Gemini API para generar una recomendación y reenvía los datos procesados hacia Ubidots mediante MQTT.
+El flujo general del sistema inicia con la captura de datos por parte de los sensores ambientales. Luego, el ESP32 procesa las lecturas, calcula el `fusion_score`, activa alertas físicas cuando corresponde y publica los datos mediante MQTT hacia la Raspberry Pi. Posteriormente, la Raspberry almacena los registros en SQLite, consulta Gemini API con la medición actual y el histórico reciente, y reenvía los datos procesados hacia Ubidots mediante MQTT.
 
 ---
 
@@ -62,127 +62,90 @@ Con esta evolución, el sistema cumple con una arquitectura local-global: mantie
 
 ## Calendario de Reuniones y Seguimiento
 
-### Inicio del tercer corte: 6 de mayo
+### Inicio del tercer corte: 14 de mayo
 
 ---
 
-### Lunes 6 de mayo – Organización y alcance del tercer corte
-
-**Fecha:** 06/05/2026
-
-**Participantes:** Bruno Pérez, Integrante 2, Integrante 3 e Integrante 4.
-
-**Objetivo de la sesión:** definir el alcance del tercer corte y establecer cómo evolucionar el sistema desarrollado en el segundo corte hacia una arquitectura IoT con Gateway, almacenamiento local, plataforma global e Inteligencia Artificial.
-
-**Objetivos completados de sesiones anteriores:** se verificó que el sistema ya contaba con sensores ambientales funcionando, lógica de fusión implementada, servidor web embebido en el ESP32 y alertas físicas mediante LED, buzzer y LCD.
-
-**Actividades realizadas:** el equipo revisó el nuevo enunciado del reto, identificó los requisitos técnicos principales y definió una arquitectura basada en ESP32, Raspberry Pi, Mosquitto, SQLite, Ubidots y Gemini API. También se distribuyeron responsabilidades iniciales por módulo.
-
-**Decisiones tomadas:** se decidió mantener el ESP32 como nodo sensor y servidor local, incorporar la Raspberry Pi como Gateway IoT, usar MQTT como protocolo principal, almacenar datos en SQLite, visualizar la información globalmente en Ubidots e integrar Gemini API para recomendaciones ambientales.
-
-**Objetivos para la próxima sesión:** Bruno Pérez quedó encargado de instalar Raspberry Pi OS, habilitar SSH e instalar Mosquitto. El Integrante 3 quedó encargado de revisar la publicación MQTT desde el ESP32. El Integrante 2 quedó encargado de verificar sensores y actuadores físicos.
-
-**Observaciones:** se concluyó que el tercer corte no reemplaza el trabajo anterior, sino que lo amplía con una capa Gateway, almacenamiento persistente, visualización global e IA.
-
----
-
-### Miércoles 8 de mayo – Configuración de Raspberry Pi y MQTT local
-
-**Fecha:** 08/05/2026
-
-**Participantes:** Bruno Pérez, Integrante 2, Integrante 3 e Integrante 4.
-
-**Objetivo de la sesión:** configurar la Raspberry Pi como Gateway IoT y validar la comunicación MQTT local mediante Mosquitto.
-
-**Objetivos completados de sesiones anteriores:** se completó la instalación de Raspberry Pi OS, se habilitó el acceso por SSH y se verificó que los sensores y actuadores del ESP32 seguían funcionando correctamente. La adaptación del ESP32 para publicación MQTT quedó en proceso.
-
-**Actividades realizadas:** Bruno Pérez instaló Mosquitto en la Raspberry Pi y realizó pruebas con `mosquitto_pub` y `mosquitto_sub`. También se definió el tópico principal `airquality/esp32/data` para el envío de datos ambientales y el tópico `airquality/esp32/control` para comandos hacia el ESP32.
-
-**Decisiones tomadas:** se decidió usar Mosquitto como broker MQTT local y mantener una configuración simple para pruebas académicas. También se acordó documentar que una versión de producción debería incluir autenticación y cifrado.
-
-**Objetivos para la próxima sesión:** Bruno Pérez quedó encargado de crear la base de datos SQLite y el script Python del Gateway. El Integrante 3 quedó encargado de continuar la adaptación del ESP32 para publicar datos en formato JSON. El equipo completo quedó encargado de probar mensajes simulados hacia la Raspberry Pi.
-
-**Observaciones:** la comunicación MQTT local fue validada inicialmente con datos simulados antes de realizar la integración completa con el ESP32.
-
----
-
-### Viernes 10 de mayo – SQLite y script Gateway
-
-**Fecha:** 10/05/2026
-
-**Participantes:** Bruno Pérez, Integrante 2, Integrante 3 e Integrante 4.
-
-**Objetivo de la sesión:** implementar el almacenamiento local en SQLite y desarrollar el script Python encargado de recibir datos MQTT desde el ESP32.
-
-**Objetivos completados de sesiones anteriores:** se validó el acceso SSH a la Raspberry Pi, Mosquitto quedó funcionando como broker local y se confirmó la recepción de mensajes MQTT simulados. La estructura del payload JSON del ESP32 quedó definida.
-
-**Actividades realizadas:** Bruno Pérez creó la carpeta del proyecto en la Raspberry Pi, configuró la base de datos `airquality.db`, creó la tabla `measurements` e instaló un entorno virtual de Python. También se instaló la librería `paho-mqtt` y se desarrolló una primera versión del script `gateway_subscriber.py`.
-
-**Decisiones tomadas:** se decidió usar SQLite como base de datos local persistente, guardar cada medición con fecha y hora, mantener nombres de variables consistentes entre ESP32, SQLite y Ubidots, y usar JSON como formato de intercambio de datos.
-
-**Objetivos para la próxima sesión:** Bruno Pérez quedó encargado de crear la cuenta y dashboard en Ubidots, probar el envío manual por MQTT y validar las variables necesarias para los widgets. El Integrante 3 quedó encargado de continuar con la publicación MQTT desde el ESP32.
-
-**Observaciones:** se identificó que Ubidots trabaja principalmente con variables numéricas, por lo que las recomendaciones textuales de IA se manejarían posteriormente mediante el campo `context`.
-
----
-
-### Domingo 12 de mayo – Integración con Ubidots
-
-**Fecha:** 12/05/2026
-
-**Participantes:** Bruno Pérez, Integrante 2, Integrante 3 e Integrante 4.
-
-**Objetivo de la sesión:** integrar la Raspberry Pi con Ubidots mediante MQTT y crear el dashboard global del sistema.
-
-**Objetivos completados de sesiones anteriores:** la base de datos SQLite quedó creada, el script Gateway recibió y almacenó datos correctamente, y se validó el envío de datos simulados hacia la Raspberry Pi.
-
-**Actividades realizadas:** Bruno Pérez creó el dashboard en Ubidots, configuró el token de autenticación y probó el envío manual de datos mediante `mosquitto_pub`. Posteriormente, se actualizó el script Gateway para reenviar automáticamente los datos recibidos hacia Ubidots. También se crearon widgets para PM2.5, PM10, gas, temperatura, humedad, presión y `fusion_score`.
-
-**Decisiones tomadas:** se decidió usar el dispositivo `air-quality-gateway` en Ubidots, mantener MQTT como protocolo de comunicación entre Raspberry Pi y Ubidots, y evitar que el ESP32 enviara datos directamente a la nube para conservar el rol de la Raspberry como Gateway IoT.
-
-**Objetivos para la próxima sesión:** Bruno Pérez quedó encargado de integrar Gemini API y crear las variables de IA en Ubidots. El equipo completo quedó encargado de probar recomendaciones con datos simulados. El Integrante 4 quedó encargado de revisar la estabilidad visual del dashboard.
-
-**Observaciones:** el principal problema encontrado fue la autenticación MQTT con Ubidots. Se corrigió usando correctamente el token de Ubidots como usuario MQTT.
-
----
-
-### Martes 14 de mayo – Integración de Gemini API
+### Acta 1 – Integración inicial del Gateway IoT
 
 **Fecha:** 14/05/2026
 
-**Participantes:** Bruno Pérez, Integrante 2, Integrante 3 e Integrante 4.
+**Participantes:** Bruno Pérez y Brainer Jiménez.
 
-**Objetivo de la sesión:** implementar el módulo de Inteligencia Artificial con Gemini API para generar recomendaciones ambientales y tendencia del riesgo.
+**Objetivo de la sesión:** definir e iniciar la implementación de la nueva arquitectura del tercer corte, incorporando la Raspberry Pi como Gateway IoT entre el ESP32 y la plataforma global.
 
-**Objetivos completados de sesiones anteriores:** Ubidots quedó integrado correctamente, los widgets principales se actualizaron con datos enviados desde la Raspberry Pi y el script Gateway logró reenviar datos automáticamente hacia la plataforma global.
+**Objetivos completados de sesiones anteriores:** al iniciar esta etapa, el sistema ya contaba con sensores ambientales funcionales, lógica de fusión en el ESP32, alertas físicas mediante LED, buzzer y LCD, y un servidor web embebido para visualización local. Estos avances sirvieron como base para ampliar el proyecto hacia una arquitectura IoT con Gateway, almacenamiento y nube.
 
-**Actividades realizadas:** Bruno Pérez instaló la librería `google-genai`, configuró la API Key de Gemini y modificó el script Gateway para consultar la IA con los datos actuales y el histórico reciente almacenado en SQLite. También se configuró el envío de `ai_recommendation_code`, `ai_trend_code` y el texto de recomendación mediante `context` en Ubidots.
+**Actividades realizadas:**
 
-**Decisiones tomadas:** se decidió usar Gemini API para generar recomendaciones textuales, guardar esas recomendaciones en SQLite, enviarlas a Ubidots mediante `context` y mantener códigos numéricos para facilitar la visualización en widgets. También se incluyó un mecanismo de respaldo local en caso de que Gemini API no responda.
+- Se revisó el alcance del Challenge #3 y se identificaron los nuevos requisitos técnicos.
+- Se definió que el ESP32 mantendría la lectura de sensores, la lógica de fusión, las alertas físicas y el servidor web local.
+- Se decidió incorporar la Raspberry Pi como Gateway IoT para recibir datos, almacenarlos y reenviarlos a una plataforma global.
+- Se seleccionaron Mosquitto, SQLite, Ubidots y Gemini API como tecnologías principales para el tercer corte.
+- Se inició la configuración de la Raspberry Pi y se habilitó el acceso remoto mediante SSH.
 
-**Objetivos para la próxima sesión:** el equipo completo quedó encargado de probar el flujo completo con el ESP32 real. El Integrante 3 quedó encargado de verificar el control de alarma por MQTT. El Integrante 4 quedó encargado de recopilar evidencias para la Wiki. Bruno Pérez quedó encargado de ajustar la documentación técnica.
+**Responsabilidades asignadas:** Bruno Pérez quedó encargado de configurar la Raspberry Pi, instalar Mosquitto y preparar el entorno de Python para el Gateway. Brainer Jiménez quedó encargado de revisar la integración del ESP32 con los sensores, validar las alertas físicas y preparar el código para publicar datos mediante MQTT.
 
-**Observaciones:** se comprobó que la IA puede generar recomendaciones útiles a partir de datos simulados de riesgo normal, advertencia y peligro.
+**Objetivos para la próxima sesión:** para la siguiente reunión se estableció como prioridad validar la comunicación MQTT local entre el ESP32 y la Raspberry Pi, crear la base de datos SQLite y desarrollar el primer script del Gateway encargado de recibir y almacenar datos.
+
+**Observaciones:** se concluyó que el tercer corte no reemplaza el trabajo anterior, sino que lo amplía. La arquitectura final debía conservar el servidor web local del ESP32, pero agregar una capa Gateway para cumplir con almacenamiento, procesamiento y comunicación global.
 
 ---
 
-### Jueves 16 de mayo – Validación final del sistema
+### Acta 2 – Implementación de MQTT, SQLite y Ubidots
 
-**Fecha:** 16/05/2026
+**Fecha:** 19/05/2026
 
-**Participantes:** Bruno Pérez, Integrante 2, Integrante 3 e Integrante 4.
+**Participantes:** Bruno Pérez y Brainer Jiménez.
 
-**Objetivo de la sesión:** validar el flujo completo del sistema y reunir evidencias para la documentación y sustentación.
+**Objetivo de la sesión:** validar la comunicación MQTT local, implementar almacenamiento en SQLite y conectar la Raspberry Pi con Ubidots mediante MQTT.
 
-**Objetivos completados de sesiones anteriores:** Gemini API quedó integrada, las variables de IA fueron creadas en Ubidots y las recomendaciones se generaron correctamente con datos simulados. La documentación técnica quedó en proceso de actualización.
+**Objetivos completados de sesiones anteriores:** se completó la configuración inicial de la Raspberry Pi, se habilitó el acceso por SSH y se instaló Mosquitto como broker MQTT local. También se mantuvo funcional el sistema base del ESP32 con sensores, lógica de fusión y alertas físicas.
 
-**Actividades realizadas:** el equipo probó el flujo ESP32 hacia Raspberry Pi, Raspberry hacia SQLite, Raspberry hacia Gemini API y Raspberry hacia Ubidots. También se revisaron las alertas físicas y se organizaron evidencias del dashboard, base de datos y terminales de prueba.
+**Actividades realizadas:**
 
-**Decisiones tomadas:** se decidió mantener la arquitectura actual sin cambios mayores y enfocar la etapa final en estabilidad, documentación, video demostrativo y preparación de la sustentación.
+- Se probaron mensajes MQTT locales usando `mosquitto_pub` y `mosquitto_sub`.
+- Se definió el tópico principal `airquality/esp32/data` para recibir los datos ambientales.
+- Se creó la base de datos local `airquality.db` usando SQLite.
+- Se desarrolló el script `gateway_subscriber.py` para recibir mensajes MQTT y guardar los datos en SQLite.
+- Se creó el dispositivo `air-quality-gateway` en Ubidots.
+- Se validó el envío de datos desde la Raspberry Pi hacia Ubidots mediante MQTT.
+- Se configuraron widgets para visualizar PM2.5, PM10, gas, temperatura, humedad, presión y `fusion_score`.
 
-**Objetivos para la próxima sesión:** el equipo completo quedó encargado de grabar el video demostrativo y verificar los anexos del repositorio. Bruno Pérez quedó encargado de finalizar la Wiki. El Integrante 4 quedó encargado de preparar el pitch de 3 minutos.
+**Responsabilidades asignadas:** Bruno Pérez quedó encargado de finalizar el script Gateway, corregir la autenticación con Ubidots y dejar funcionando el reenvío automático de datos. Brainer Jiménez quedó encargado de validar que el ESP32 enviara el JSON con los nombres correctos de variables y que la lógica de fusión siguiera generando el `fusion_score`.
 
-**Observaciones:** el sistema ya cumple funcionalmente con la arquitectura solicitada. Los últimos esfuerzos se concentran en evidencias, documentación y presentación oral.
+**Objetivos para la próxima sesión:** se definió que para la siguiente reunión se debía integrar Gemini API, enviar a Ubidots las variables de IA, probar la visualización de recomendaciones y validar el flujo completo desde el ESP32 hasta el dashboard global.
+
+**Observaciones:** durante esta sesión se identificó que Ubidots trabaja principalmente con variables numéricas. Por esta razón, se decidió enviar los códigos de IA como valores numéricos y el texto de la recomendación mediante el campo `context`.
+
+---
+
+### Acta 3 – Integración de Gemini API y validación final
+
+**Fecha:** 21/05/2026
+
+**Participantes:** Bruno Pérez y Brainer Jiménez.
+
+**Objetivo de la sesión:** integrar el módulo de Inteligencia Artificial con Gemini API, validar el envío de recomendaciones a Ubidots y consolidar el flujo completo del sistema.
+
+**Objetivos completados de sesiones anteriores:** la Raspberry Pi ya funcionaba como Gateway IoT, Mosquitto recibía mensajes MQTT, SQLite almacenaba los datos y Ubidots mostraba las variables ambientales en widgets. También se había validado el reenvío automático de datos desde la Raspberry hacia la plataforma global.
+
+**Actividades realizadas:**
+
+- Se instaló la librería `google-genai` en el entorno virtual de Python.
+- Se configuró la API Key de Gemini como variable de entorno.
+- Se actualizó el script Gateway para consultar Gemini API usando la medición actual y el histórico reciente almacenado en SQLite.
+- Se generaron recomendaciones ambientales y códigos de tendencia mediante IA.
+- Se enviaron a Ubidots las variables `ai_recommendation_code` y `ai_trend_code`.
+- Se configuró el envío del texto de recomendación mediante `context` para visualizarlo desde el dashboard.
+- Se realizaron pruebas con datos simulados de condición normal, advertencia y peligro.
+- Se verificó que el dashboard global actualizara tanto las variables ambientales como los resultados de IA.
+
+**Responsabilidades asignadas:** Bruno Pérez quedó encargado de dejar documentada la arquitectura, el script Gateway, la integración con Ubidots y el uso de Gemini API. Brainer Jiménez quedó encargado de apoyar la validación del comportamiento del ESP32, las alertas físicas y la coherencia entre el `fusion_score` y los estados de riesgo mostrados.
+
+**Objetivos para la próxima sesión:** como cierre del desarrollo, se asignó a Bruno Pérez la finalización de la Wiki técnica y a Brainer Jiménez la recopilación de evidencias visuales del hardware, las alertas y el funcionamiento del sistema. Ambos integrantes quedaron encargados de preparar el video demostrativo y la sustentación oral.
+
+**Observaciones:** se agregó un mecanismo de respaldo local en caso de que Gemini API no responda. Esto permite que el sistema siga generando recomendaciones básicas aunque el servicio externo falle. Al finalizar la sesión, el sistema ya contaba con monitoreo local, Gateway IoT, almacenamiento local, dashboard global e IA integrada.
 
 ---
 

@@ -10,6 +10,22 @@ El sistema busca apoyar la toma de decisiones de autoridades locales mediante un
 
 ---
 
+## Video Demostrativo
+
+El funcionamiento completo del sistema puede observarse en el siguiente video:
+
+[Ver video demostrativo del proyecto](https://youtu.be/7Rk_wSKeCNo)
+
+---
+
+## Vista General del Sistema
+
+![Vista general del sistema físico](https://raw.githubusercontent.com/BrunoPMerino/AirQuality-IoT-GatewaySystem/main/images/General.jpg)
+
+Vista general del prototipo físico, donde se observa el nodo sensor, la Raspberry Pi como Gateway IoT y el dashboard de visualización del sistema.
+
+---
+
 ## Problema
 
 Las estaciones oficiales de monitoreo ambiental pueden presentar limitaciones para detectar eventos críticos en zonas específicas, especialmente en microentornos urbanos o periurbanos donde las condiciones cambian rápidamente.
@@ -27,6 +43,14 @@ La solución propuesta consiste en un sistema IoT distribuido compuesto por tres
 Esta arquitectura permite separar responsabilidades. El ESP32 se concentra en la adquisición y respuesta inmediata en campo, mientras que la Raspberry Pi asume funciones de gateway, almacenamiento, procesamiento y conexión con servicios externos. Finalmente, Ubidots permite que las autoridades consulten la información desde un tablero global.
 
 El flujo general del sistema inicia con la captura de datos por parte de los sensores ambientales. Luego, el ESP32 procesa las lecturas, calcula el `fusion_score`, activa alertas físicas cuando corresponde y publica los datos mediante MQTT hacia la Raspberry Pi. Posteriormente, la Raspberry almacena los registros en SQLite, consulta Gemini API con la medición actual y el histórico reciente, y reenvía los datos procesados hacia Ubidots mediante MQTT.
+
+---
+
+## Arquitectura General
+
+![Arquitectura general del sistema](https://raw.githubusercontent.com/BrunoPMerino/AirQuality-IoT-GatewaySystem/main/images/arquitectura.jpg)
+
+La arquitectura general muestra la interacción entre el nodo sensor ESP32, la red local MQTT, la Raspberry Pi como Gateway IoT, el módulo de Inteligencia Artificial con Gemini API y la plataforma global Ubidots.
 
 ---
 
